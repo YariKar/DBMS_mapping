@@ -5,8 +5,8 @@ import pandas as pd
 # Add current directory and scratch to sys.path to ensure local imports work
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from schema_benchmark_loader_v5 import MIMICtoOMOPLoader
-from schema_mapping_v5 import StructuralMetadataUnifier, AdvancedHybridMatcher, DynamicVisualizer, RobustSentenceTransformerFallback
+from schema_benchmark_loader import MIMICtoOMOPLoader
+from schema_mapping_v4 import StructuralMetadataUnifier, AdvancedHybridMatcher, DynamicVisualizer, RobustSentenceTransformerFallback
 
 class DualLogger:
     """
