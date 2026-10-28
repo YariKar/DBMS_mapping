@@ -1,95 +1,68 @@
 ===========================================================================
-НИР3: СКВОЗНАЯ ВЕРИФИКАЦИЯ СЕМАНТИКО-СТРУКТУРНОГО ВЫРАВНИВАНИЯ СХЕМ
+НИР3: ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ V8 (DOMAINS + LOCAL HUNGARIAN)
 ===========================================================================
 
-Шаг 1. Загрузка бенчмарка MIMIC-to-OMOP...
-[Загрузка] Скачивание https://raw.githubusercontent.com/meniData1/MIMIC_2_OMOP/main/data/MIMIC_III_Schema.csv -> ./benchmark_cache\MIMIC_III_Schema.csv...
-[Загрузка] Скачивание https://raw.githubusercontent.com/meniData1/MIMIC_2_OMOP/main/data/OMOP_Schema.csv -> ./benchmark_cache\OMOP_Schema.csv...
-[Загрузка] Скачивание https://raw.githubusercontent.com/meniData1/MIMIC_2_OMOP/main/data/MIMIC_to_OMOP_Mapping.csv -> ./benchmark_cache\MIMIC_to_OMOP_Mapping.csv...
+Шаг 1. Загрузка медицинского бенчмарка MIMIC-to-OMOP...
+[Кэш] Используется локальный файл: ./benchmark_cache\MIMIC_III_Schema.csv
+[Кэш] Используется локальный файл: ./benchmark_cache\OMOP_Schema.csv
+[Кэш] Используется локальный файл: ./benchmark_cache\MIMIC_to_OMOP_Mapping.csv
 [Загружено] Элементов схемы: 725
 [Загружено] Эталонных связей (Ground Truth): 156
 
 Шаг 2. Унификация метаданных и автогенерация пропущенных описаний...
 [Выполнено] Обогащено элементов схем: 725
 
-Шаг 3. Запуск семантико-структурного сопоставления пороговым методом...
-[Конфигурация] Порог косинусного сходства (Threshold): 0.55
-[Выполнено] Алгоритм выявил потенциальных связей: 4087
+Шаг 3. Запуск Иерархического сопоставителя V8 (HierarchicalSchemaMatcherV8)...
+[Успешно] Загрузка локальной нейросети SBERT из: ./models/all-MiniLM-L6-v2
+[Конфигурация] Порог косинусного сходства колонок: 0.4
+[Иерархический этап 1] Выравнено 26 пар таблиц (Top-1 кандидатов на таблицу).
+[Результат] Найдено отфильтрованных 1-to-1 связей: 113
 
-Шаг 4. Расчет научных метрик выравнивания...
+Шаг 4. Расчет академических метрик качества выравнивания...
 ---------------------------------------------------------------------------
-МЕТРИКИ КАЧЕСТВА АЛГОРИТМА (MIMIC-to-OMOP):
-  Точность (Precision): 0.0073 (доля истинных связей среди предсказанных)
-  Полнота (Recall):     0.1923 (доля найденных связей из золотого стандарта)
-  F1-мера (F1-Score):   0.0141 (гармоническое среднее Precision и Recall)
+МЕТРИКИ КАЧЕСТВА ИЕРАРХИЧЕСКОГО АЛГОРИТМА V8 (MIMIC-to-OMOP):
+  Точность (Precision): 0.1239 (12.39%)
+  Полнота (Recall):     0.0897 (8.97%)
+  F1-мера (F1-Score):   0.1041 (10.41%)
 ---------------------------------------------------------------------------
 
-[Подробно] Успешно найденные эталонные связи (True Positives) - [30]:
-  ✔ CPTEVENTS.CHARTDATE <=======> PROCEDURE_OCCURRENCE.procedure_date (Score: 0.9798)
-  ✔ NOTEEVENTS.CHARTDATE <=======> NOTE.note_date (Score: 0.9093)
-  ✔ PROCEDUREEVENTS_MV.STARTTIME <=======> PROCEDURE_OCCURRENCE.procedure_datetime (Score: 0.8837)
-  ✔ PATIENTS.SUBJECT_ID <=======> PERSON.person_id (Score: 0.8262)
-  ✔ PRESCRIPTIONS.DOSE_VAL_RX <=======> DRUG_EXPOSURE.quantity (Score: 0.7891)
-  ✔ PROCEDUREEVENTS_MV.ORDERCATEGORYNAME <=======> PROCEDURE_OCCURRENCE.modifier_source_value (Score: 0.7113)
-  ✔ PATIENTS.DOB <=======> PERSON.birth_datetime (Score: 0.7100)
-  ✔ DATETIMEEVENTS.ICUSTAY_ID <=======> OBSERVATION.visit_detail_id (Score: 0.6993)
+[Подробно] Найдено верных связей (True Positives) - [14]:
+  ✔ PROCEDUREEVENTS_MV.STARTTIME <=======> PROCEDURE_OCCURRENCE.procedure_datetime (Score: 1.0000)
+  ✔ PROCEDUREEVENTS_MV.SUBJECT_ID <=======> PROCEDURE_OCCURRENCE.person_id (Score: 1.0000)
+  ✔ CPTEVENTS.CHARTDATE <=======> PROCEDURE_OCCURRENCE.procedure_date (Score: 0.9998)
+  ✔ ADMISSIONS.SUBJECT_ID <=======> VISIT_OCCURRENCE.person_id (Score: 0.9515)
+  ✔ NOTEEVENTS.CHARTDATE <=======> NOTE.note_date (Score: 0.9293)
+  ✔ NOTEEVENTS.CGID <=======> NOTE.provider_id (Score: 0.8773)
+  ✔ PROCEDURES_ICD.SUBJECT_ID <=======> PROCEDURE_OCCURRENCE.person_id (Score: 0.8614)
+  ✔ CPTEVENTS.SUBJECT_ID <=======> PROCEDURE_OCCURRENCE.person_id (Score: 0.8614)
+  ✔ PRESCRIPTIONS.SUBJECT_ID <=======> DRUG_EXPOSURE.person_id (Score: 0.8405)
+  ✔ ICUSTAYS.SUBJECT_ID <=======> VISIT_DETAIL.person_id (Score: 0.8000)
+  ✔ PROCEDUREEVENTS_MV.CGID <=======> PROCEDURE_OCCURRENCE.provider_id (Score: 0.7775)
+  ✔ NOTEEVENTS.SUBJECT_ID <=======> NOTE.person_id (Score: 0.7624)
   ✔ NOTEEVENTS.TEXT <=======> NOTE.note_text (Score: 0.6975)
-  ✔ CHARTEVENTS.ICUSTAY_ID <=======> MEASUREMENT.visit_detail_id (Score: 0.6890)
-  ✔ OUTPUTEVENTS.ICUSTAY_ID <=======> MEASUREMENT.visit_detail_id (Score: 0.6890)
-  ✔ PATIENTS.DOD <=======> PERSON.death_datetime (Score: 0.6547)
-  ✔ CAREGIVERS.CGID <=======> PROVIDER.provider_id (Score: 0.6527)
-  ✔ NOTEEVENTS.CHARTTIME <=======> NOTE.note_datetime (Score: 0.6464)
-  ✔ INPUTEVENTS_CV.ICUSTAY_ID <=======> DRUG_EXPOSURE.visit_detail_id (Score: 0.6281)
-  ✔ PRESCRIPTIONS.ICUSTAY_ID <=======> DRUG_EXPOSURE.visit_detail_id (Score: 0.6281)
-  ✔ ADMISSIONS.HADM_ID <=======> VISIT_OCCURRENCE.visit_occurrence_id (Score: 0.6135)
-  ✔ ADMISSIONS.ADMITTIME <=======> VISIT_OCCURRENCE.visit_start_datetime (Score: 0.5909)
-  ✔ TRANSFERS.OUTTIME <=======> VISIT_DETAIL.visit_detail_end_datetime (Score: 0.5895)
-  ✔ ICUSTAYS.INTIME <=======> VISIT_DETAIL.visit_detail_start_datetime (Score: 0.5891)
-  ✔ ICUSTAYS.OUTTIME <=======> VISIT_DETAIL.visit_detail_end_datetime (Score: 0.5858)
-  ✔ PRESCRIPTIONS.STARTDATE <=======> DRUG_EXPOSURE.drug_exposure_start_datetime (Score: 0.5788)
-  ✔ PRESCRIPTIONS.DOSE_UNIT_RX <=======> DRUG_EXPOSURE.dose_unit_source_value (Score: 0.5785)
-  ✔ PROCEDUREEVENTS_MV.ITEMID <=======> PROCEDURE_OCCURRENCE.procedure_concept_id (Score: 0.5764)
-  ✔ LABEVENTS.VALUEUOM <=======> MEASUREMENT.unit_concept_id (Score: 0.5704)
-  ✔ ADMISSIONS.DISCHTIME <=======> VISIT_OCCURRENCE.visit_end_datetime (Score: 0.5645)
-  ✔ DATETIMEEVENTS.VALUE <=======> OBSERVATION.value_as_datetime (Score: 0.5587)
-  ✔ PRESCRIPTIONS.DRUG_TYPE <=======> DRUG_EXPOSURE.drug_type_concept_id (Score: 0.5560)
-  ✔ PRESCRIPTIONS.ENDDATE <=======> DRUG_EXPOSURE.drug_exposure_end_datetime (Score: 0.5546)
-  ✔ DATETIMEEVENTS.CHARTTIME <=======> OBSERVATION.observation_datetime (Score: 0.5518)
+  ✔ NOTEEVENTS.DESCRIPTION <=======> NOTE.note_title (Score: 0.4626)
 
-[Подробно] Ложноположительные связи (False Positives) - [Отображено топ 30 из 4057]:
-  ✖ DATETIMEEVENTS.VALUE <=======> METADATA.metadata_datetime (Score: 1.0000 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.RESULTSTATUS <=======> OBSERVATION.observation_datetime (Score: 0.9996 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUE <=======> OBSERVATION.observation_datetime (Score: 0.9970 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUEUOM <=======> OBSERVATION.observation_datetime (Score: 0.9877 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUEUOM <=======> METADATA.metadata_datetime (Score: 0.9862 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUE <=======> MEASUREMENT.measurement_datetime (Score: 0.9825 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.RESULTSTATUS <=======> MEASUREMENT.measurement_datetime (Score: 0.9796 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.RESULTSTATUS <=======> SPECIMEN.specimen_datetime (Score: 0.9774 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUEUOM <=======> MEASUREMENT.measurement_datetime (Score: 0.9751 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUEUOM <=======> SPECIMEN.specimen_datetime (Score: 0.9677 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUEUOM <=======> METADATA.metadata_date (Score: 0.9645 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUE <=======> METADATA.metadata_date (Score: 0.9609 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.RESULTSTATUS <=======> METADATA.metadata_datetime (Score: 0.9605 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUE <=======> SPECIMEN.specimen_datetime (Score: 0.9533 - требует ручной разметки)
-  ✖ ADMISSIONS.DISCHTIME <=======> VISIT_OCCURRENCE.visit_end_date (Score: 0.9521 - требует ручной разметки)
-  ✖ ADMISSIONS.DISCHARGE_LOCATION <=======> LOCATION.state (Score: 0.9391 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.STOPPED <=======> OBSERVATION.observation_datetime (Score: 0.9304 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.STOPPED <=======> METADATA.metadata_datetime (Score: 0.9300 - требует ручной разметки)
-  ✖ PROCEDUREEVENTS_MV.STORETIME <=======> PROCEDURE_OCCURRENCE.procedure_datetime (Score: 0.9267 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.RESULTSTATUS <=======> METADATA.metadata_date (Score: 0.9196 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUE <=======> PERSON.birth_datetime (Score: 0.9117 - требует ручной разметки)
-  ✖ PROCEDUREEVENTS_MV.STORETIME <=======> OBSERVATION.observation_datetime (Score: 0.9099 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.STOPPED <=======> MEASUREMENT.measurement_datetime (Score: 0.9085 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.ITEMID <=======> METADATA.metadata_datetime (Score: 0.9080 - требует ручной разметки)
-  ✖ PROCEDUREEVENTS_MV.STORETIME <=======> SPECIMEN.specimen_datetime (Score: 0.9071 - требует ручной разметки)
-  ✖ ADMISSIONS.DISCHARGE_LOCATION <=======> LOCATION.location_source_value (Score: 0.9050 - требует ручной разметки)
-  ✖ PROCEDUREEVENTS_MV.LOCATION <=======> LOCATION.location_source_value (Score: 0.9045 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.VALUE <=======> DEVICE_EXPOSURE.device_exposure_end_datetime (Score: 0.9026 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.ITEMID <=======> METADATA.metadata_date (Score: 0.8972 - требует ручной разметки)
-  ✖ DATETIMEEVENTS.STOPPED <=======> METADATA.metadata_date (Score: 0.8966 - требует ручной разметки)
+[Подробно] Ложноположительные связи (False Positives) - [99]:
+  ✖ CALLOUT.SUBJECT_ID <=======> VISIT_OCCURRENCE.person_id (Score: 0.8998)
+  ✖ ADMISSIONS.DISCHTIME <=======> VISIT_OCCURRENCE.visit_end_date (Score: 0.8921)
+  ✖ PROCEDUREEVENTS_MV.VALUE <=======> PROCEDURE_OCCURRENCE.modifier_source_value (Score: 0.8729)
+  ✖ PRESCRIPTIONS.ROUTE <=======> DRUG_EXPOSURE.route_concept_id (Score: 0.8660)
+  ✖ INPUTEVENTS_CV.SUBJECT_ID <=======> PROCEDURE_OCCURRENCE.person_id (Score: 0.8614)
+  ✖ PATIENTS.SUBJECT_ID <=======> PROVIDER.provider_id (Score: 0.8528)
+  ✖ SERVICES.SUBJECT_ID <=======> VISIT_OCCURRENCE.person_id (Score: 0.8352)
+  ✖ TRANSFERS.SUBJECT_ID <=======> VISIT_OCCURRENCE.person_id (Score: 0.8352)
+  ✖ D_LABITEMS.ITEMID <=======> CONCEPT_CLASS.concept_class_id (Score: 0.8339)
+  ✖ ADMISSIONS.DISCHARGE_LOCATION <=======> VISIT_OCCURRENCE.discharge_to_source_value (Score: 0.8009)
+  ✖ INPUTEVENTS_MV.SUBJECT_ID <=======> VISIT_DETAIL.person_id (Score: 0.8000)
+  ✖ PRESCRIPTIONS.DRUG_TYPE <=======> DRUG_EXPOSURE.visit_occurrence_id (Score: 0.7957)
+  ✖ DATETIMEEVENTS.SUBJECT_ID <=======> CONDITION_ERA.person_id (Score: 0.7941)
+  ✖ ICUSTAYS.INTIME <=======> VISIT_DETAIL.visit_detail_end_date (Score: 0.7933)
+  ✖ ADMISSIONS.ADMITTIME <=======> VISIT_OCCURRENCE.visit_start_date (Score: 0.7929)
 
-[Подробно] Пропущенные эталонные связи (False Negatives) - [Отображено топ 30 из 126]:
-  ⏳ admissions.subject_id <=======> visit_occurrence.person_id
+[Подробно] Пропущенные эталонные связи (False Negatives) - [142]:
+  ⏳ admissions.hadm_id <=======> visit_occurrence.visit_occurrence_id
+  ⏳ admissions.admittime <=======> visit_occurrence.visit_start_datetime
+  ⏳ admissions.dischtime <=======> visit_occurrence.visit_end_datetime
   ⏳ admissions.admission_type <=======> visit_occurrence.visit_type_concept_id
   ⏳ admissions.admission_location <=======> visit_occurrence.admitted_from_source_value
   ⏳ admissions.discharge_location <=======> visit_occurrence.discharge_to_concept_id
@@ -101,28 +74,11 @@
   ⏳ callout.curr_wardid <=======> visit_detail.admitted_from_concept_id
   ⏳ callout.discharge_wardid <=======> visit_detail.discharge_to_source_value
   ⏳ callout.outcometime <=======> visit_detail.visit_detail_start_datetime
-  ⏳ caregivers.label <=======> provider.provider_name
-  ⏳ caregivers.description <=======> provider.provider_source_value
-  ⏳ chartevents.subject_id <=======> measurement.person_id
-  ⏳ chartevents.hadm_id <=======> measurement.visit_occurrence_id
-  ⏳ chartevents.itemid <=======> measurement.measurement_concept_id
-  ⏳ chartevents.charttime <=======> measurement.measurement_datetime
-  ⏳ chartevents.cgid <=======> measurement.provider_id
-  ⏳ chartevents.value <=======> measurement.value_as_string
-  ⏳ chartevents.valuenum <=======> measurement.value_as_number
-  ⏳ chartevents.valueuom <=======> measurement.unit_concept_id
-  ⏳ cptevents.subject_id <=======> procedure_occurrence.person_id
-  ⏳ cptevents.hadm_id <=======> procedure_occurrence.visit_occurrence_id
-  ⏳ cptevents.cpt_cd <=======> procedure_occurrence.procedure_source_value
-  ⏳ cptevents.cpt_number <=======> procedure_occurrence.procedure_concept_id
-  ⏳ cptevents.cpt_suffix <=======> procedure_occurrence.modifier_source_value
-  ⏳ cptevents.ticket_id_seq <=======> procedure_occurrence.quantity
-  ⏳ d_cpt.category <=======> concept.concept_class_id
-  ⏳ d_cpt.sectionrange <=======> concept.concept_code
+  ⏳ caregivers.cgid <=======> provider.provider_id
 
-Шаг 5. Генерация графических научных артефактов...
-[Успешно] Тепловая карта сохранена по пути: ./semantic_heatmap_v4.png
-[Успешно] Граф связей сохранен по пути: ./semantic_graph_v4.png
+Шаг 5. Генерация научных графических артефактов (v8)...
+[Успешно] Тепловая карта сохранена по пути: ./semantic_heatmap_v8.png
+[Успешно] Граф связей сохранен по пути: ./semantic_graph_v8.png
 
-[Успешно] Все верификационные этапы НИР3 завершены!
+[Успешно] Иерархическая верификация V8 завершена!
 ===========================================================================

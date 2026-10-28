@@ -19,3 +19,5 @@ some/
 # --- Настройки IDE (например, PyCharm или VS Code) ---
 .idea/
 .vscode/
+
+models/

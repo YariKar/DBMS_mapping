@@ -38,7 +38,7 @@ python -m spacy download en_core_web_sm
 ### Шаг 4: Запуск приложения
 Запустите главный исполняемый файл пайплайна:
 ```bash
-python main.py
+python python schema_evaluator_v6.py
 ```
 
 ## Структура модулей проекта
