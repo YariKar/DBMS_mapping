@@ -2,7 +2,8 @@ import os
 import sys
 import pandas as pd
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append("/workspace/scratch")
+sys.path.append("/workspace/artifacts")
 
 from schema_benchmark_loader_v5 import MIMICtoOMOPLoader
 from schema_mapping_v8 import (
@@ -80,7 +81,7 @@ def main():
     sys.stdout = DualLogger(log_file)
 
     print("=" * 75)
-    print("НИР3: МНОГОФАКТОРНОЕ ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ V8")
+    print("НИР3: МНОГОФАКТОРНОЕ ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ V8 (ВЕРСИЯ 8.4)")
     print("=" * 75)
 
     # 1. Загрузка бенчмарка MIMIC-to-OMOP
@@ -98,7 +99,7 @@ def main():
     unified_df = unifier.unify(raw_schemas)
     print(f"[Выполнено] Обогащено элементов схем: {len(unified_df)}")
 
-    # 3. Инициализация Многофакторного сопоставителя V8
+    # 3. Инициализация Иерархического сопоставителя V8
     print("\nШаг 3. Запуск Многофакторного сопоставителя V8 (HierarchicalSchemaMatcherV8)...")
     hybrid_matcher = AdvancedHybridMatcher()
     
@@ -119,7 +120,7 @@ def main():
     precision, recall, f1_score, tp_list, fp_list, fn_list = evaluate_predictions(matches_df, ground_truth)
 
     print("-" * 75)
-    print(f"МЕТРИКИ КАЧЕСТВА МНОГОФАКТОРНОГО АЛГОРИТМА V8 (MIMIC-to-OMOP):")
+    print(f"МЕТРИКИ КАЧЕСТВА МНОГОФАКТОРНОГО АЛГОРИТМА V8.4 (MIMIC-to-OMOP):")
     print(f"  Точность (Precision): {precision:.4f} ({precision*100:.2f}%)")
     print(f"  Полнота (Recall):     {recall:.4f} ({recall*100:.2f}%)")
     print(f"  F1-мера (F1-Score):   {f1_score:.4f} ({f1_score*100:.2f}%)")

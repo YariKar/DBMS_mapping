@@ -1,0 +1,90 @@
+===========================================================================
+НИР3: МНОГОФАКТОРНОЕ ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ V8
+===========================================================================
+
+Шаг 1. Загрузка медицинского бенчмарка MIMIC-to-OMOP...
+[Кэш] Используется локальный файл: ./benchmark_cache\MIMIC_III_Schema.csv
+[Кэш] Используется локальный файл: ./benchmark_cache\OMOP_Schema.csv
+[Кэш] Используется локальный файл: ./benchmark_cache\MIMIC_to_OMOP_Mapping.csv
+[Загружено] Элементов схемы: 725
+[Загружено] Эталонных связей (Ground Truth): 156
+
+Шаг 2. Унификация метаданных и автогенерация пропущенных описаний...
+[Выполнено] Обогащено элементов схем: 725
+
+Шаг 3. Запуск Многофакторного сопоставителя V8 (HierarchicalSchemaMatcherV8)...
+[Успешно] Загрузка локальной нейросети SBERT из: ./models/all-MiniLM-L6-v2
+[Конфигурация] Порог косинусного сходства колонок: 0.35
+[V8 Hungarian Table Alignment] Selected 26 Best Table Pairs.
+[Результат] Найдено отфильтрованных 1-to-1 связей: 160
+
+Шаг 4. Расчет академических метрик качества выравнивания...
+---------------------------------------------------------------------------
+МЕТРИКИ КАЧЕСТВА МНОГОФАКТОРНОГО АЛГОРИТМА V8 (MIMIC-to-OMOP):
+  Точность (Precision): 0.5000 (50.00%)
+  Полнота (Recall):     0.5128 (51.28%)
+  F1-мера (F1-Score):   0.5063 (50.63%)
+---------------------------------------------------------------------------
+
+[Подробно] Найдено верных связей (True Positives) - [80]:
+  ✔ ADMISSIONS.SUBJECT_ID <=======> VISIT_OCCURRENCE.person_id (Score: 1.0000)
+  ✔ ADMISSIONS.HADM_ID <=======> VISIT_OCCURRENCE.visit_occurrence_id (Score: 1.0000)
+  ✔ ADMISSIONS.ADMITTIME <=======> VISIT_OCCURRENCE.visit_start_datetime (Score: 1.0000)
+  ✔ ADMISSIONS.DISCHTIME <=======> VISIT_OCCURRENCE.visit_end_datetime (Score: 1.0000)
+  ✔ ADMISSIONS.ADMISSION_TYPE <=======> VISIT_OCCURRENCE.visit_type_concept_id (Score: 1.0000)
+  ✔ ADMISSIONS.ADMISSION_LOCATION <=======> VISIT_OCCURRENCE.admitted_from_source_value (Score: 1.0000)
+  ✔ CALLOUT.HADM_ID <=======> VISIT_DETAIL.visit_occurrence_id (Score: 1.0000)
+  ✔ CALLOUT.SUBJECT_ID <=======> VISIT_DETAIL.person_id (Score: 1.0000)
+  ✔ CHARTEVENTS.ICUSTAY_ID <=======> MEASUREMENT.visit_detail_id (Score: 1.0000)
+  ✔ CHARTEVENTS.ITEMID <=======> MEASUREMENT.measurement_concept_id (Score: 1.0000)
+  ✔ CHARTEVENTS.CHARTTIME <=======> MEASUREMENT.measurement_datetime (Score: 1.0000)
+  ✔ CAREGIVERS.CGID <=======> PROVIDER.provider_id (Score: 1.0000)
+  ✔ CAREGIVERS.LABEL <=======> PROVIDER.provider_name (Score: 1.0000)
+  ✔ CAREGIVERS.DESCRIPTION <=======> PROVIDER.provider_source_value (Score: 1.0000)
+  ✔ CHARTEVENTS.SUBJECT_ID <=======> MEASUREMENT.person_id (Score: 1.0000)
+  ✔ CHARTEVENTS.CGID <=======> MEASUREMENT.provider_id (Score: 1.0000)
+  ✔ CHARTEVENTS.VALUENUM <=======> MEASUREMENT.value_as_number (Score: 1.0000)
+  ✔ CHARTEVENTS.HADM_ID <=======> MEASUREMENT.visit_occurrence_id (Score: 1.0000)
+  ✔ DIAGNOSES_ICD.HADM_ID <=======> CONDITION_OCCURRENCE.visit_occurrence_id (Score: 1.0000)
+  ✔ ICUSTAYS.ICUSTAY_ID <=======> VISIT_DETAIL.visit_detail_id (Score: 1.0000)
+
+[Подробно] Ложноположительные связи (False Positives) - [80]:
+  ✖ ADMISSIONS.DISCHARGE_LOCATION <=======> VISIT_OCCURRENCE.discharge_to_source_value (Score: 1.0000)
+  ✖ CHARTEVENTS.VALUEUOM <=======> MEASUREMENT.unit_source_value (Score: 1.0000)
+  ✖ DATETIMEEVENTS.ITEMID <=======> OBSERVATION.observation_concept_id (Score: 1.0000)
+  ✖ DATETIMEEVENTS.VALUE <=======> OBSERVATION.value_as_string (Score: 1.0000)
+  ✖ LABEVENTS.VALUEUOM <=======> MEASUREMENT.unit_source_value (Score: 1.0000)
+  ✖ INPUTEVENTS_MV.ENDTIME <=======> DRUG_EXPOSURE.drug_exposure_end_datetime (Score: 1.0000)
+  ✖ INPUTEVENTS_MV.ICUSTAY_ID <=======> DRUG_EXPOSURE.visit_detail_id (Score: 1.0000)
+  ✖ INPUTEVENTS_MV.HADM_ID <=======> DRUG_EXPOSURE.visit_occurrence_id (Score: 1.0000)
+  ✖ INPUTEVENTS_MV.SUBJECT_ID <=======> DRUG_EXPOSURE.person_id (Score: 1.0000)
+  ✖ INPUTEVENTS_MV.STARTTIME <=======> DRUG_EXPOSURE.drug_exposure_start_datetime (Score: 1.0000)
+  ✖ INPUTEVENTS_MV.CGID <=======> DRUG_EXPOSURE.provider_id (Score: 1.0000)
+  ✖ MICROBIOLOGYEVEN.SUBJECT_ID <=======> MEASUREMENT.person_id (Score: 1.0000)
+  ✖ MICROBIOLOGYEVEN.CHARTTIME <=======> MEASUREMENT.measurement_datetime (Score: 1.0000)
+  ✖ MICROBIOLOGYEVEN.HADM_ID <=======> MEASUREMENT.visit_occurrence_id (Score: 1.0000)
+  ✖ DATETIMEEVENTS.CHARTTIME <=======> OBSERVATION.value_as_datetime (Score: 0.7768)
+
+[Подробно] Пропущенные эталонные связи (False Negatives) - [76]:
+  ⏳ admissions.discharge_location <=======> visit_occurrence.discharge_to_concept_id
+  ⏳ admissions.ethnicity <=======> person.ethnicity_concept_id
+  ⏳ callout.submit_wardid <=======> visit_detail.care_site_id
+  ⏳ callout.submit_careunit <=======> visit_detail.visit_detail_concept_id
+  ⏳ callout.curr_wardid <=======> visit_detail.admitted_from_concept_id
+  ⏳ callout.discharge_wardid <=======> visit_detail.discharge_to_source_value
+  ⏳ callout.outcometime <=======> visit_detail.visit_detail_start_datetime
+  ⏳ chartevents.value <=======> measurement.value_as_string
+  ⏳ chartevents.valueuom <=======> measurement.unit_concept_id
+  ⏳ cptevents.cpt_number <=======> procedure_occurrence.procedure_concept_id
+  ⏳ cptevents.cpt_suffix <=======> procedure_occurrence.modifier_source_value
+  ⏳ cptevents.ticket_id_seq <=======> procedure_occurrence.quantity
+  ⏳ d_cpt.category <=======> concept.concept_class_id
+  ⏳ d_cpt.sectionrange <=======> concept.concept_code
+  ⏳ d_cpt.sectionheader <=======> concept.concept_name
+
+Шаг 5. Генерация научных графических артефактов (v8)...
+[Успешно] Тепловая карта сохранена по пути: ./semantic_heatmap_v8.png
+[Успешно] Граф связей сохранен по пути: ./semantic_graph_v8.png
+
+[Успешно] Иерархическая верификация V8 завершена!
+===========================================================================
