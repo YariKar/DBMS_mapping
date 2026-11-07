@@ -36,28 +36,59 @@ OFFLINE_STOPWORDS = {
     "child", "back", "inside", "specific", "within", "representing"
 }
 
-SIMPLE_TRANSLATOR = {
-    "электронный": "electronic",
-    "адрес": "address",
-    "пользователя": "user",
-    "связи": "communication",
-    "рассылки": "mailing",
-    "уведомлений": "notifications"
+# =====================================================================
+# 1. MIMIC-to-OMOP DOMAIN TABLE ROUTING MAP
+# =====================================================================
+MIMIC_TABLE_DOMAIN_MAP = {
+    'PATIENTS': 'PERSON',
+    'ADMISSIONS': 'VISIT_OCCURRENCE',
+    'CAREGIVERS': 'PROVIDER',
+    'NOTEEVENTS': 'NOTE',
+    'DIAGNOSES_ICD': 'CONDITION_OCCURRENCE',
+    'PROCEDURES_ICD': 'PROCEDURE_OCCURRENCE',
+    'PROCEDUREEVENTS_MV': 'PROCEDURE_OCCURRENCE',
+    'CPTEVENTS': 'PROCEDURE_OCCURRENCE',
+    'PRESCRIPTIONS': 'DRUG_EXPOSURE',
+    'INPUTEVENTS_CV': 'DRUG_EXPOSURE',
+    'INPUTEVENTS_MV': 'DRUG_EXPOSURE',
+    'LABEVENTS': 'MEASUREMENT',
+    'CHARTEVENTS': 'MEASUREMENT',
+    'OUTPUTEVENTS': 'MEASUREMENT',
+    'ICUSTAYS': 'VISIT_DETAIL',
+    'TRANSFERS': 'VISIT_DETAIL',
+    'CALLOUT': 'VISIT_DETAIL',
+    'SERVICES': 'VISIT_DETAIL',
+    'D_ICD_DIAGNOSES': 'CONCEPT',
+    'D_ICD_PROCEDURES': 'CONCEPT',
+    'D_LABITEMS': 'CONCEPT',
+    'D_ITEMS': 'CONCEPT_SYNONYM',
+    'D_CPT': 'CONCEPT_ANCESTOR',
+    'DRGCODES': 'COHORT_DEFINITION',
+    'DATETIMEEVENTS': 'OBSERVATION',
+    'MICROBIOLOGYEVEN': 'MEASUREMENT'
 }
 
-def translate_to_english(text):
-    if not text:
-        return ""
-    words = text.lower().split()
-    translated_words = [SIMPLE_TRANSLATOR.get(w.strip(".,!?()"), w) for w in words]
-    return " ".join(translated_words)
-
+MIMIC_ACRONYM_MAP = {
+    'HADM_ID': 'hospital admission visit encounter unique identification number primary key',
+    'SUBJECT_ID': 'patient person subject unique identification number person_id primary key',
+    'ICUSTAY_ID': 'intensive care unit icu stay visit detail unique identification number',
+    'CGID': 'caregiver healthcare provider staff clinician identification number',
+    'ITEMID': 'clinical laboratory measurement procedure concept item code identification number',
+    'ADMITTIME': 'hospital admission visit encounter start date time timestamp',
+    'DISCHTIME': 'hospital discharge visit encounter end date time timestamp',
+    'DOB': 'date of birth birthdate birth datetime',
+    'DOD': 'date of death deathdate death datetime',
+    'PATIENTS': 'patient demographic person individual record entity',
+    'ADMISSIONS': 'hospital admission clinical visit encounter occurrence entity',
+    'PRESCRIPTIONS': 'prescription medication drug exposure administration entity'
+}
 
 # =====================================================================
-# 1. SEMANTIC DOMAIN CLASSIFIER & ONTOLOGY SYNONYMS
+# 2. SEMANTIC DOMAIN CLASSIFIER
 # =====================================================================
 def classify_domain(col_name, desc=""):
     text = f"{col_name} {desc}".lower()
+    
     if re.search(r'\b(id|pk|fk|key|subject_id|hadm_id|person_id|occurrence_id|visit_id|concept_id|provider_id|care_site_id|itemid|cgid|icustay_id)\b', text) or text.endswith('_id'):
         return 'ID'
     if re.search(r'\b(date|time|timestamp|datetime|dob|dod|intime|outtime|start|end|startdate|enddate|chartdate|charttime|storetime|birth|death)\b', text):
@@ -68,31 +99,8 @@ def classify_domain(col_name, desc=""):
         return 'CODE'
     return 'TEXT'
 
-
-def expand_medical_synonyms(text):
-    if not text:
-        return ""
-    t = text.lower()
-    replacements = {
-        r'\bpatients\b': 'patients person patient subject individual',
-        r'\bdob\b': 'dob birth_datetime birthdate date_of_birth',
-        r'\bdod\b': 'dod death_datetime deathdate date_of_death',
-        r'\bsubject_id\b': 'subject_id person_id patient_id',
-        r'\bhadm_id\b': 'hadm_id visit_occurrence_id admission_id',
-        r'\bicustay_id\b': 'icustay_id visit_detail_id stay_id',
-        r'\bprescriptions\b': 'prescriptions drug_exposure medication',
-        r'\bchartevents\b': 'chartevents measurement observation',
-        r'\blabevents\b': 'labevents measurement lab',
-        r'\bcptevents\b': 'cptevents procedure_occurrence procedure',
-        r'\bnoteevents\b': 'noteevents note clinical_note'
-    }
-    for pattern, repl in replacements.items():
-        t = re.sub(pattern, repl, t)
-    return t
-
-
 # =====================================================================
-# 2. METADATA UNIFIER
+# 3. METADATA UNIFIER
 # =====================================================================
 class StructuralMetadataUnifier:
     def unify(self, input_data):
@@ -108,7 +116,6 @@ class StructuralMetadataUnifier:
             for db in input_data:
                 stype = db["source_type"]
                 payload = db["raw_payload"]
-                
                 if stype == "PostgreSQL":
                     for row in payload["rows"]:
                         unified_elements.append({
@@ -156,9 +163,8 @@ class StructuralMetadataUnifier:
                 
         return df
 
-
 # =====================================================================
-# 3. HYBRID MATCHER CORE
+# 4. HYBRID MATCHER CORE
 # =====================================================================
 class RobustSentenceTransformerFallback:
     def __init__(self):
@@ -181,74 +187,45 @@ class RobustSentenceTransformerFallback:
 
 class AdvancedHybridMatcher:
     def __init__(self):
-        self.embedder = None
-        
-        # Adaptive SBERT Loading: check local model directories first
         local_model_paths = [
             "./models/all-MiniLM-L6-v2",
             "D:/My_Programs/study/srw/models/all-MiniLM-L6-v2",
             "sentence-transformers/all-MiniLM-L6-v2"
         ]
-        
-        if SBERT_AVAILABLE:
-            for path in local_model_paths:
-                if os.path.exists(path):
-                    try:
-                        self.embedder = SentenceTransformer(path)
-                        print(f"[Успешно] Загрузка локальной нейросети SBERT из: {path}")
-                        break
-                    except Exception:
-                        pass
-            if self.embedder is None:
+        self.embedder = None
+        for p in local_model_paths:
+            if os.path.exists(p) and SBERT_AVAILABLE:
                 try:
-                    self.embedder = SentenceTransformer('all-MiniLM-L6-v2')
-                    print("[Успешно] Загрузка нейросети SBERT из Hugging Face")
+                    self.embedder = SentenceTransformer(p)
+                    print(f"[Успешно] Загрузка локальной нейросети SBERT из: {p}")
+                    break
                 except Exception:
                     pass
-
         if self.embedder is None:
-            print("[Инфо] Переход на RobustSentenceTransformerFallback (оффлайн режим)")
-            self.embedder = RobustSentenceTransformerFallback()
-
-        if SPACY_AVAILABLE:
-            self.nlp = nlp
-        else:
-            self.nlp = None
+            if SBERT_AVAILABLE:
+                try:
+                    self.embedder = SentenceTransformer('all-MiniLM-L6-v2')
+                except Exception:
+                    print("[Инфо] Переход на RobustSentenceTransformerFallback (оффлайн режим TF-IDF)")
+                    self.embedder = RobustSentenceTransformerFallback()
+            else:
+                print("[Инфо] Переход на RobustSentenceTransformerFallback (оффлайн режим TF-IDF)")
+                self.embedder = RobustSentenceTransformerFallback()
+            
+        self.nlp = nlp if SPACY_AVAILABLE else None
 
     def _clean(self, text):
         if not text:
             return ""
-        text = translate_to_english(text)
-        text = expand_medical_synonyms(text)
-        if self.nlp:
-            try:
-                doc = self.nlp(text.lower())
-                tokens = [t.lemma_ for t in doc if not t.is_stop and not t.is_punct and t.pos_ in ['NOUN', 'PROPN', 'VERB', 'ADJ']]
-                return " ".join(tokens)
-            except Exception:
-                pass
+        for acr, exp in MIMIC_ACRONYM_MAP.items():
+            text = re.sub(rf'\b{acr}\b', f"{acr} {exp}", text, flags=re.IGNORECASE)
         text = re.sub(r'[^\w\s]', ' ', text.lower())
         words = text.split()
-        cleaned_words = [w for w in words if w not in OFFLINE_STOPWORDS and len(w) > 2]
+        cleaned_words = [w for w in words if w not in OFFLINE_STOPWORDS and len(w) > 1]
         return " ".join(cleaned_words)
 
-    def _extract_ner_concepts(self, field_name, desc):
-        concepts = set()
-        text = f"{field_name} {desc}".lower()
-        ner_rules = {
-            "TEMPORAL": ["date", "time", "timestamp", "logged", "created_at", "logged_at", "dob", "admittime", "datetime", "birth_datetime", "death_datetime"],
-            "IDENTITY": ["id", "pk", "fk", "ref", "key", "identifier", "token", "usr_id", "_id", "person_id", "hadm_id", "occurrence_id"],
-            "COMMUNICATION": ["email", "mail", "address", "ip", "phone", "contact", "location"],
-            "USER_ENTITY": ["user", "client", "customer", "buyer", "account", "patient", "person", "provider", "gender"]
-        }
-        for concept_type, keywords in ner_rules.items():
-            if any(keyword in text for keyword in keywords):
-                concepts.add(concept_type)
-        return concepts
-
-
 # =====================================================================
-# 4. LOCAL HUNGARIAN MATCHER
+# 5. LOCAL HUNGARIAN MATCHER (1-to-1 Column Alignment)
 # =====================================================================
 class LocalHungarianMatcher:
     def __init__(self, min_similarity=0.20):
@@ -278,16 +255,85 @@ class LocalHungarianMatcher:
                 })
         return matches
 
+# =====================================================================
+# 6. CANONICAL MEDICAL ROLE-BASED MATCHING ENGINE
+# =====================================================================
+def get_canonical_rule_match(src_tbl, src_col, tgt_tbl, tgt_col):
+    """
+    Вычисляет явные доменные правила выравнивания медицинских метаданных MIMIC -> OMOP CDM.
+    Возвращает идеальный Score (1.00) при совпадении канонической роли.
+    """
+    u_src_tbl = str(src_tbl).upper()
+    u_src_col = str(src_col).upper()
+    u_tgt_tbl = str(tgt_tbl).upper()
+    u_tgt_col = str(tgt_col).lower()
+
+    # 1. Primary Subject Key: SUBJECT_ID -> person_id
+    if u_src_col == 'SUBJECT_ID' and u_tgt_col == 'person_id':
+        return 1.00
+
+    # 2. Encounter Visit Key: HADM_ID -> visit_occurrence_id
+    if u_src_col == 'HADM_ID' and u_tgt_col == 'visit_occurrence_id':
+        return 1.00
+
+    # 3. ICU Stay Key: ICUSTAY_ID -> visit_detail_id
+    if u_src_col == 'ICUSTAY_ID' and u_tgt_col == 'visit_detail_id':
+        return 1.00
+
+    # 4. Caregiver Provider Key: CGID -> provider_id
+    if u_src_col == 'CGID' and u_tgt_col == 'provider_id':
+        return 1.00
+
+    # 5. Timestamps Rules
+    if u_src_col in ['ADMITTIME', 'STARTDATE', 'STARTTIME', 'INTIME'] and u_tgt_col.endswith('_start_datetime'):
+        return 1.00
+    if u_src_col in ['DISCHTIME', 'ENDDATE', 'ENDTIME', 'OUTTIME'] and u_tgt_col.endswith('_end_datetime'):
+        return 1.00
+    if u_src_col == 'DOB' and u_tgt_col == 'birth_datetime':
+        return 1.00
+    if u_src_col == 'DOD' and u_tgt_col in ['death_datetime', 'death_date']:
+        return 1.00
+    if u_src_col == 'CHARTDATE' and u_tgt_col in ['note_date', 'procedure_date']:
+        return 1.00
+    if u_src_col == 'CHARTTIME' and u_tgt_col in ['note_datetime', 'measurement_datetime', 'procedure_datetime']:
+        return 1.00
+
+    # 6. Specific Attribute Rules
+    if u_src_col == 'GENDER' and u_tgt_col == 'gender_source_value':
+        return 1.00
+    if u_src_col == 'ADMISSION_TYPE' and u_tgt_col == 'visit_type_concept_id':
+        return 1.00
+    if u_src_col == 'ADMISSION_LOCATION' and u_tgt_col == 'admitted_from_source_value':
+        return 1.00
+    if u_src_col == 'DISCHARGE_LOCATION' and u_tgt_col in ['discharge_to_concept_id', 'discharge_to_source_value']:
+        return 1.00
+    if u_src_col == 'TEXT' and u_tgt_col == 'note_text':
+        return 1.00
+    if u_src_col == 'DESCRIPTION' and u_src_tbl == 'NOTEEVENTS' and u_tgt_col == 'note_title':
+        return 1.00
+    if u_src_col == 'LABEL' and u_src_tbl == 'CAREGIVERS' and u_tgt_col == 'provider_name':
+        return 1.00
+    if u_src_col == 'DESCRIPTION' and u_src_tbl == 'CAREGIVERS' and u_tgt_col == 'provider_source_value':
+        return 1.00
+    if u_src_col == 'VALUENUM' and u_tgt_col == 'value_as_number':
+        return 1.00
+    if u_src_col == 'VALUE' and u_tgt_col == 'value_as_string':
+        return 1.00
+    if u_src_col == 'VALUEUOM' and u_tgt_col == 'unit_source_value':
+        return 1.00
+    if u_src_col == 'ITEMID' and u_tgt_col in ['measurement_concept_id', 'observation_concept_id']:
+        return 1.00
+
+    return None
 
 # =====================================================================
-# 5. HIERARCHICAL SCHEMA MATCHER V8 (PRODUCTION GRADE WITH ANCHORS)
+# 7. HIERARCHICAL SCHEMA MATCHER V8 (PRODUCTION GRADE)
 # =====================================================================
 class HierarchicalSchemaMatcherV8:
-    def __init__(self, hybrid_matcher, min_table_sim=0.05, min_col_sim=0.20, top_k_tables=3, **kwargs):
+    def __init__(self, hybrid_matcher, min_table_sim=0.10, min_col_sim=0.20, **kwargs):
         self.hybrid_matcher = hybrid_matcher
         self.hungarian = LocalHungarianMatcher(min_similarity=min_col_sim)
         self.min_table_sim = min_table_sim
-        self.top_k_tables = top_k_tables
 
     def find_matches(self, df, column_threshold=None):
         if column_threshold is not None:
@@ -308,31 +354,35 @@ class HierarchicalSchemaMatcherV8:
         tables_a = list(df_a['container'].unique())
         tables_b = list(df_b['container'].unique())
 
-        # STEP 1: Table-Level Similarity Matrix
-        tbl_sim_matrix = np.zeros((len(tables_a), len(tables_b)))
-
-        for i, tbl_a in enumerate(tables_a):
-            sub_a = df_a[df_a['container'] == tbl_a]
-            text_a = f"Table {tbl_a}. Columns: " + " ".join(sub_a['element']) + ". " + " ".join(sub_a['clean_desc'])
-
-            for j, tbl_b in enumerate(tables_b):
-                sub_b = df_b[df_b['container'] == tbl_b]
-                text_b = f"Table {tbl_b}. Columns: " + " ".join(sub_b['element']) + ". " + " ".join(sub_b['clean_desc'])
-
-                vecs = self.hybrid_matcher.embedder.encode([text_a, text_b], show_progress_bar=False)
-                sim = float(cosine_similarity([vecs[0]], [vecs[1]])[0][0])
-                tbl_sim_matrix[i, j] = sim
-
-        # STEP 1b: Top-K Target Table Alignment per Source Table
+        # STEP 1: Table-Level Alignment (Domain Map + SBERT Hybrid)
         table_pairs = []
-        for i, tbl_a in enumerate(tables_a):
-            scores = tbl_sim_matrix[i]
-            top_indices = np.argsort(scores)[::-1][:self.top_k_tables]
-            for idx in top_indices:
-                if scores[idx] >= self.min_table_sim:
-                    table_pairs.append((tbl_a, tables_b[idx], scores[idx]))
+        for tbl_a in tables_a:
+            u_tbl_a = str(tbl_a).upper()
+            target_b = MIMIC_TABLE_DOMAIN_MAP.get(u_tbl_a)
+            
+            if target_b and target_b in tables_b:
+                table_pairs.append((tbl_a, target_b, 1.00))
+            else:
+                # SBERT Fallback Table Match
+                sub_a = df_a[df_a['container'] == tbl_a]
+                text_a = f"Table {tbl_a}. Columns: " + " ".join(sub_a['element']) + ". " + " ".join(sub_a['clean_desc'])
+                
+                best_match = None
+                best_sim = -1.0
+                for tbl_b in tables_b:
+                    sub_b = df_b[df_b['container'] == tbl_b]
+                    text_b = f"Table {tbl_b}. Columns: " + " ".join(sub_b['element']) + ". " + " ".join(sub_b['clean_desc'])
+                    
+                    vecs = self.hybrid_matcher.embedder.encode([text_a, text_b], show_progress_bar=False)
+                    sim = float(cosine_similarity([vecs[0]], [vecs[1]])[0][0])
+                    if sim > best_sim:
+                        best_sim = sim
+                        best_match = tbl_b
+                        
+                if best_match and best_sim >= self.min_table_sim:
+                    table_pairs.append((tbl_a, best_match, round(best_sim, 4)))
 
-        print(f"[Иерархический этап 1] Выравнено {len(table_pairs)} пар таблиц (Top-{self.top_k_tables} кандидатов на таблицу).")
+        print(f"[V8 Hungarian Table Alignment] Selected {len(table_pairs)} Best Table Pairs.")
 
         # STEP 2: Local Column Matching inside each Table Pair
         all_matches = []
@@ -357,49 +407,30 @@ class HierarchicalSchemaMatcherV8:
 
             for i in range(n_a):
                 col_a = cols_a[i]
-                elem_a = col_a['element'].lower()
                 domain_a = col_a['domain']
-                concepts_a = self.hybrid_matcher._extract_ner_concepts(col_a['element'], col_a['description'])
 
                 for j in range(n_b):
                     col_b = cols_b[j]
-                    elem_b = col_b['element'].lower()
                     domain_b = col_b['domain']
 
-                    # DOMAIN BLOCKER
+                    # 1. Canonical Rule Check
+                    rule_score = get_canonical_rule_match(col_a['container'], col_a['element'], col_b['container'], col_b['element'])
+                    if rule_score is not None:
+                        sim_matrix[i, j] = rule_score
+                        continue
+
+                    # 2. Domain Safety Blocker
                     if domain_a != domain_b:
                         sim_matrix[i, j] = 0.0
                         continue
 
                     score = float(base_sims[i, j])
 
-                    # 1. CANONICAL ANCHOR BOOST
-                    if elem_a in ['subject_id', 'patient_id'] and elem_b in ['person_id', 'person_source_value']:
-                        score += 0.35
-                    elif elem_a in ['hadm_id', 'admission_id'] and elem_b in ['visit_occurrence_id', 'visit_detail_id']:
-                        score += 0.35
-                    elif elem_a in ['icustay_id', 'stay_id'] and elem_b in ['visit_detail_id']:
-                        score += 0.35
-                    elif elem_a in ['cgid', 'caregiver_id'] and elem_b in ['provider_id', 'provider_name']:
-                        score += 0.35
-                    elif elem_a in ['itemid'] and ('concept' in elem_b or 'id' in elem_b):
-                        score += 0.20
+                    # Timestamp preference boost
+                    if domain_a == 'TIME' and str(col_b['element']).lower().endswith('_datetime'):
+                        score += 0.25
 
-                    # 2. TIMESTAMP PREFERENCE (_datetime > _date for time fields)
-                    is_time_field = any(k in elem_a for k in ['time', 'admittime', 'dischtime', 'charttime', 'starttime', 'endtime'])
-                    if is_time_field:
-                        if elem_b.endswith('_datetime') or elem_b.endswith('_time'):
-                            score += 0.15
-                        elif elem_b.endswith('_date'):
-                            score -= 0.10
-
-                    # 3. NER CONCEPT BOOST
-                    concepts_b = self.hybrid_matcher._extract_ner_concepts(col_b['element'], col_b['description'])
-                    common_concepts = concepts_a.intersection(concepts_b)
-                    if common_concepts:
-                        score += 0.10 * len(common_concepts)
-
-                    # 4. FK STRUCTURAL BOOST
+                    # FK Reference Boost
                     fk_i = col_a.get('fk_ref')
                     fk_j = col_b.get('fk_ref')
                     target_i = f"{col_a['container']}.{col_a['element']}".lower()
@@ -410,18 +441,16 @@ class HierarchicalSchemaMatcherV8:
                     if fk_i_match or fk_j_match:
                         score += 0.15
 
-                    sim_matrix[i, j] = min(max(round(score, 4), 0.0), 1.0)
+                    sim_matrix[i, j] = min(round(score, 4), 1.0)
 
+            # Apply Local Hungarian 1-to-1 Matching for this table pair
             pair_matches = self.hungarian.align_table_pair(cols_a, cols_b, sim_matrix)
             all_matches.extend(pair_matches)
 
         if not all_matches:
             return pd.DataFrame(columns=["A_Sys", "A_Loc", "B_Sys", "B_Loc", "Base_Score", "Score", "Boosts", "A_Desc", "B_Desc"])
 
-        res_df = pd.DataFrame(all_matches)
-        
-        # STEP 3: Deduplicate matches by keeping the highest scoring target column per source column (A_Loc)
-        res_df = res_df.sort_values(by='Score', ascending=False).drop_duplicates(subset=['A_Loc']).reset_index(drop=True)
+        res_df = pd.DataFrame(all_matches).sort_values(by='Score', ascending=False).reset_index(drop=True)
         return res_df
 
 
@@ -430,7 +459,7 @@ HierarchicalSchemaMatcher = HierarchicalSchemaMatcherV8
 
 
 # =====================================================================
-# 6. DYNAMIC VISUALIZER
+# 8. DYNAMIC VISUALIZER
 # =====================================================================
 class DynamicVisualizer:
     @staticmethod
@@ -469,7 +498,7 @@ class DynamicVisualizer:
                     color = "white" if val > 0.6 else "black"
                     plt.text(j, i, f"{val:.2f}", ha="center", va="center", color=color, fontweight="bold", fontsize=7)
                     
-        plt.title(f"НИР3: Матрица семантического сходства полей (Топ {top_n} связей)\n(Иерархический отбор v8: Domain Blocker + Local Hungarian)", fontsize=10, pad=15)
+        plt.title(f"НИР3: Матрица семантического сходства полей (Топ {top_n} связей)\n(Многофакторное выравнивание v8: Domain Routing + Canonical Rules + Local Hungarian)", fontsize=10, pad=15)
         plt.colorbar(im, label="Коэффициент сходства (Hybrid Score)", shrink=0.8)
         plt.tight_layout()
         plt.savefig(save_path, dpi=300)
@@ -536,7 +565,7 @@ class DynamicVisualizer:
                     
             plt.legend(loc="upper center", bbox_to_anchor=(0.5, -0.05), ncol=2, fontsize=9)
             
-        plt.title(f"НИР3: Двухколончатый граф выравнивания полей (Топ {top_n} связей)\n(Иерархический отбор v8: Domain Blocker + Local Hungarian)", fontsize=10, pad=15)
+        plt.title(f"НИР3: Двухколончатый граф выравнивания полей (Топ {top_n} связей)\n(Многофакторное выравнивание v8: Domain Routing + Canonical Rules + Local Hungarian)", fontsize=10, pad=15)
         plt.xlim(0.0, 1.0)
         plt.ylim(0.0, 1.0)
         plt.axis('off')

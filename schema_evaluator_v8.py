@@ -80,9 +80,10 @@ def main():
     sys.stdout = DualLogger(log_file)
 
     print("=" * 75)
-    print("НИР3: ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ V8 (DOMAINS + LOCAL HUNGARIAN)")
+    print("НИР3: МНОГОФАКТОРНОЕ ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ V8")
     print("=" * 75)
 
+    # 1. Загрузка бенчмарка MIMIC-to-OMOP
     print("\nШаг 1. Загрузка медицинского бенчмарка MIMIC-to-OMOP...")
     loader = MIMICtoOMOPLoader()
     raw_schemas = loader.load_schemas()
@@ -91,31 +92,34 @@ def main():
     print(f"[Загружено] Элементов схемы: {len(raw_schemas)}")
     print(f"[Загружено] Эталонных связей (Ground Truth): {len(ground_truth)}")
 
+    # 2. Унификация и обогащение метаданных
     print("\nШаг 2. Унификация метаданных и автогенерация пропущенных описаний...")
     unifier = StructuralMetadataUnifier()
     unified_df = unifier.unify(raw_schemas)
     print(f"[Выполнено] Обогащено элементов схем: {len(unified_df)}")
 
-    print("\nШаг 3. Запуск Иерархического сопоставителя V8 (HierarchicalSchemaMatcherV8)...")
+    # 3. Инициализация Многофакторного сопоставителя V8
+    print("\nШаг 3. Запуск Многофакторного сопоставителя V8 (HierarchicalSchemaMatcherV8)...")
     hybrid_matcher = AdvancedHybridMatcher()
     
     hierarchical_matcher = HierarchicalSchemaMatcherV8(
         hybrid_matcher=hybrid_matcher,
-        table_threshold=0.10,
-        top_k_tables=1
+        min_table_sim=0.10,
+        min_col_sim=0.20
     )
 
-    column_threshold = 0.25 if isinstance(hybrid_matcher.embedder, RobustSentenceTransformerFallback) else 0.40
+    column_threshold = 0.25 if isinstance(hybrid_matcher.embedder, RobustSentenceTransformerFallback) else 0.35
     print(f"[Конфигурация] Порог косинусного сходства колонок: {column_threshold}")
 
     matches_df = hierarchical_matcher.find_matches(unified_df, column_threshold=column_threshold)
     print(f"[Результат] Найдено отфильтрованных 1-to-1 связей: {len(matches_df)}")
 
+    # 4. Расчет академических метрик
     print("\nШаг 4. Расчет академических метрик качества выравнивания...")
     precision, recall, f1_score, tp_list, fp_list, fn_list = evaluate_predictions(matches_df, ground_truth)
 
     print("-" * 75)
-    print(f"МЕТРИКИ КАЧЕСТВА ИЕРАРХИЧЕСКОГО АЛГОРИТМА V8 (MIMIC-to-OMOP):")
+    print(f"МЕТРИКИ КАЧЕСТВА МНОГОФАКТОРНОГО АЛГОРИТМА V8 (MIMIC-to-OMOP):")
     print(f"  Точность (Precision): {precision:.4f} ({precision*100:.2f}%)")
     print(f"  Полнота (Recall):     {recall:.4f} ({recall*100:.2f}%)")
     print(f"  F1-мера (F1-Score):   {f1_score:.4f} ({f1_score*100:.2f}%)")
@@ -135,6 +139,7 @@ def main():
         for src, tgt in fn_list[:15]:
             print(f"  ⏳ {src} <=======> {tgt}")
 
+    # 5. Генерация графических артефактов
     print("\nШаг 5. Генерация научных графических артефактов (v8)...")
     output_heatmap_path = "./semantic_heatmap_v8.png"
     output_graph_path = "./semantic_graph_v8.png"
