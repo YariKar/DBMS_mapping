@@ -38,10 +38,8 @@ python -m spacy download en_core_web_sm
 ### Шаг 4: Запуск приложения
 Запустите главный исполняемый файл пайплайна:
 ```bash
-python python schema_evaluator_v6.py
+python python schema_evaluator_v8.py
 ```
 
 ## Структура модулей проекта
-*   `data_parse.py` — модуль-унификатор (`MetadataUnifier`). Имитирует коннекторы к СУБД, преобразуя сырые системные метаданные (SQL tables, JSON Schema, Cypher) в плоский DataFrame.
-*   `semantic_matcher.py` — ядро алгоритма (`RealWorldSemanticMatcher`). Выполняет очистку текста, векторизацию через предобученную модель `all-MiniLM-L6-v2` и вычисление косинусного сходства.
-*   `main.py` — точка входа, координирующая сквозной процесс (ETL метаданных -> анализ -> вывод результатов).
+
