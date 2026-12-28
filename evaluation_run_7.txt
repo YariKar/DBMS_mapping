@@ -1,0 +1,100 @@
+===========================================================================
+НИР3: ИЕРАРХИЧЕСКОЕ ВЫРАВНИВАНИЕ СХЕМ С ЛОКАЛЬНЫМ ВЕНГЕРСКИМ АЛГОРИТМОМ
+===========================================================================
+
+Шаг 1. Загрузка медицинского бенчмарка MIMIC-to-OMOP...
+[Кэш] Используется локальный файл: ./benchmark_cache\MIMIC_III_Schema.csv
+[Кэш] Используется локальный файл: ./benchmark_cache\OMOP_Schema.csv
+[Кэш] Используется локальный файл: ./benchmark_cache\MIMIC_to_OMOP_Mapping.csv
+[Загружено] Элементов схемы: 725
+[Загружено] Эталонных связей (Ground Truth): 156
+
+Шаг 2. Унификация метаданных и автогенерация пропущенных описаний...
+[Выполнено] Обогащено элементов схем: 725
+
+Шаг 3. Запуск Иерархического сопоставителя (HierarchicalSchemaMatcher)...
+[Конфигурация] Порог косинусного сходства колонок: 0.5
+[Иерархический этап 1] Найдено 1-to-1 пар таблиц: 26
+  Таблица PRESCRIPTIONS <=====> DRUG_EXPOSURE (Сходство: 0.7671)
+  Таблица PROCEDUREEVENTS_MV <=====> NOTE_NLP (Сходство: 0.7050)
+  Таблица INPUTEVENTS_CV <=====> DRUG_STRENGTH (Сходство: 0.7045)
+  Таблица INPUTEVENTS_MV <=====> MEASUREMENT (Сходство: 0.6866)
+  Таблица DATETIMEEVENTS <=====> CONDITION_ERA (Сходство: 0.6668)
+  Таблица CALLOUT <=====> VISIT_DETAIL (Сходство: 0.6625)
+  Таблица ADMISSIONS <=====> PROVIDER (Сходство: 0.6583)
+  Таблица D_ICD_DIAGNOSES <=====> VOCABULARY (Сходство: 0.6161)
+  Таблица D_LABITEMS <=====> CONCEPT_CLASS (Сходство: 0.6047)
+  Таблица TRANSFERS <=====> VISIT_OCCURRENCE (Сходство: 0.5803)
+  Таблица MICROBIOLOGYEVEN <=====> DOSE_ERA (Сходство: 0.5714)
+  Таблица NOTEEVENTS <=====> NOTE (Сходство: 0.5616)
+  Таблица d_items <=====> CONCEPT_SYNONYM (Сходство: 0.5560)
+  Таблица OUTPUTEVENTS <=====> OBSERVATION_PERIOD (Сходство: 0.5504)
+  Таблица DRGCODES <=====> COHORT_DEFINITION (Сходство: 0.5463)
+  Таблица ICUSTAYS <=====> CONDITION_OCCURRENCE (Сходство: 0.5438)
+  Таблица CPTEVENTS <=====> CONCEPT (Сходство: 0.5245)
+  Таблица PATIENTS <=====> PERSON (Сходство: 0.5131)
+  Таблица PROCEDURES_ICD <=====> PROCEDURE_OCCURRENCE (Сходство: 0.5114)
+  Таблица D_ICD_PROCEDURES <=====> DOMAIN (Сходство: 0.5099)
+  Таблица LABEVENTS <=====> DEVICE_EXPOSURE (Сходство: 0.5012)
+  Таблица CHARTEVENTS <=====> OBSERVATION (Сходство: 0.4952)
+  Таблица SERVICES <=====> LOCATION_HISTORY (Сходство: 0.4925)
+  Таблица CAREGIVERS <=====> CARE_SITE (Сходство: 0.4924)
+  Таблица DIAGNOSES_ICD <=====> DRUG_ERA (Сходство: 0.4674)
+  Таблица D_CPT <=====> CONCEPT_ANCESTOR (Сходство: 0.4425)
+[Результат] Найдено локально отфильтрованных 1-to-1 связей: 95
+
+Шаг 4. Расчет метрик качества выравнивания...
+---------------------------------------------------------------------------
+МЕТРИКИ КАЧЕСТВА ИЕРАРХИЧЕСКОГО АЛГОРИТМА (MIMIC-to-OMOP):
+  Точность (Precision): 0.0526 (5.26%)
+  Полнота (Recall):     0.0321 (3.21%)
+  F1-мера (F1-Score):   0.0398 (3.98%)
+---------------------------------------------------------------------------
+
+[Подробно] Найдено верных связей (True Positives) - [5]:
+  ✔ NOTEEVENTS.CHARTDATE <=======> NOTE.note_date (Score: 0.9093)
+  ✔ PATIENTS.SUBJECT_ID <=======> PERSON.person_id (Score: 0.8262)
+  ✔ NOTEEVENTS.TEXT <=======> NOTE.note_text (Score: 0.6975)
+  ✔ PRESCRIPTIONS.ICUSTAY_ID <=======> DRUG_EXPOSURE.visit_detail_id (Score: 0.6281)
+  ✔ NOTEEVENTS.CATEGORY <=======> NOTE.note_source_value (Score: 0.5119)
+
+[Подробно] Ложноположительные связи (False Positives) - [90]:
+  ✖ d_items.CONCEPTID <=======> CONCEPT_SYNONYM.concept_id (Score: 0.8622)
+  ✖ PRESCRIPTIONS.ROUTE <=======> DRUG_EXPOSURE.route_concept_id (Score: 0.8076)
+  ✖ PRESCRIPTIONS.DOSE_UNIT_RX <=======> DRUG_EXPOSURE.quantity (Score: 0.7917)
+  ✖ PRESCRIPTIONS.DRUG_TYPE <=======> DRUG_EXPOSURE.visit_occurrence_id (Score: 0.7757)
+  ✖ PRESCRIPTIONS.ENDDATE <=======> DRUG_EXPOSURE.drug_exposure_start_date (Score: 0.7668)
+  ✖ PATIENTS.DOB <=======> PERSON.day_of_birth (Score: 0.7238)
+  ✖ ADMISSIONS.ADMISSION_LOCATION <=======> PROVIDER.care_site_id (Score: 0.7181)
+  ✖ ICUSTAYS.LAST_WARDID <=======> CONDITION_OCCURRENCE.visit_detail_id (Score: 0.7154)
+  ✖ ADMISSIONS.DISCHARGE_LOCATION <=======> PROVIDER.provider_name (Score: 0.7142)
+  ✖ NOTEEVENTS.STORETIME <=======> NOTE.note_datetime (Score: 0.7099)
+  ✖ CHARTEVENTS.ICUSTAY_ID <=======> OBSERVATION.visit_detail_id (Score: 0.6993)
+  ✖ CHARTEVENTS.CHARTTIME <=======> OBSERVATION.value_as_datetime (Score: 0.6976)
+  ✖ PRESCRIPTIONS.PROD_STRENGTH <=======> DRUG_EXPOSURE.days_supply (Score: 0.6945)
+  ✖ ADMISSIONS.HAS_CHARTEVENTS_DATA <=======> PROVIDER.year_of_birth (Score: 0.6933)
+  ✖ CAREGIVERS.DESCRIPTION <=======> CARE_SITE.place_of_service_concept_id (Score: 0.6898)
+
+[Подробно] Пропущенные эталонные связи (False Negatives) - [151]:
+  ⏳ admissions.subject_id <=======> visit_occurrence.person_id
+  ⏳ admissions.hadm_id <=======> visit_occurrence.visit_occurrence_id
+  ⏳ admissions.admittime <=======> visit_occurrence.visit_start_datetime
+  ⏳ admissions.dischtime <=======> visit_occurrence.visit_end_datetime
+  ⏳ admissions.admission_type <=======> visit_occurrence.visit_type_concept_id
+  ⏳ admissions.admission_location <=======> visit_occurrence.admitted_from_source_value
+  ⏳ admissions.discharge_location <=======> visit_occurrence.discharge_to_concept_id
+  ⏳ admissions.ethnicity <=======> person.ethnicity_concept_id
+  ⏳ callout.subject_id <=======> visit_detail.person_id
+  ⏳ callout.hadm_id <=======> visit_detail.visit_occurrence_id
+  ⏳ callout.submit_wardid <=======> visit_detail.care_site_id
+  ⏳ callout.submit_careunit <=======> visit_detail.visit_detail_concept_id
+  ⏳ callout.curr_wardid <=======> visit_detail.admitted_from_concept_id
+  ⏳ callout.discharge_wardid <=======> visit_detail.discharge_to_source_value
+  ⏳ callout.outcometime <=======> visit_detail.visit_detail_start_datetime
+
+Шаг 5. Генерация научных графических артефактов (v7)...
+[Успешно] Тепловая карта сохранена по пути: ./semantic_heatmap_v7.png
+[Успешно] Граф связей сохранен по пути: ./semantic_graph_v7.png
+
+[Успешно] Иерархическая верификация НИР3 завершена!
+===========================================================================
